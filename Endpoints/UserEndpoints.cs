@@ -152,4 +152,4 @@ public static class UserEndpoints
             return Results.NotFound();
         });
     }
-}
+} 
