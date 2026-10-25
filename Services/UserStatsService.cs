@@ -35,4 +35,4 @@ public class UserStatsService : IUserStatsService
         }
         return lastUser.UserName;
     }
-}
+} 
