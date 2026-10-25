@@ -71,4 +71,4 @@ app.MapUserEndpoints();
 
 app.MapGet("/", () => "Welcome to Simple Chat API. Use /api/users to interact.");
 
-app.Run();
+app.Run(); 
