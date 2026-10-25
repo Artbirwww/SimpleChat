@@ -4,4 +4,4 @@ public interface IUserStatsService
 {
     int GetTotalCount();
     string GetLastUserName();
-}
+} 
