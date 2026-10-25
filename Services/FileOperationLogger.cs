@@ -9,4 +9,4 @@ public class FileOperationLogger : IOperationLogger
         string logMessage = $"[FILE] {DateTime.Now}: {message}\n";
         File.AppendAllText(_filePath, logMessage);
     }
-}
+} 
