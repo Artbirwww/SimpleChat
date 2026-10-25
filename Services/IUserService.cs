@@ -9,4 +9,4 @@ public interface IUserService
     User Create(User user);
     List<User> GetPaged(int page, int pageSize);
     bool Delete(int id);
-}
+} 
