@@ -6,4 +6,4 @@ public class ConsoleOperationLogger : IOperationLogger
     {
         Console.WriteLine($"[CONSOLE] {message}");
     }
-}
+} 
