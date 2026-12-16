@@ -5,15 +5,14 @@ namespace SimpleChat.Services;
 public class InMemoryUserService : IUserService
 {
     private readonly List<User> _users = new List<User>();
+    private readonly object _lock = new();
+    private readonly ILogger<InMemoryUserService> _logger;
     private int _nextId = 1;
 
-    public InMemoryUserService()
+    public InMemoryUserService(ILogger<InMemoryUserService> logger)
     {
-        // ==========================================================
-        // НАЧАЛО БЛОКА СИДИРОВАНИЯ (SEED DATA)
-        // Этот блок можно полностью удалить, когда перейдете на реальную БД.
-        // ==========================================================
-        
+        _logger = logger;
+
         SeedUser("Ivan", "ivan@mail.ru");
         SeedUser("Anna", "anna@yandex.ru");
         SeedUser("Petr", "petr@mail.ru");
@@ -54,71 +53,79 @@ public class InMemoryUserService : IUserService
         SeedUser("Anton", "anton@yandex.ru");
         SeedUser("Polina", "polina@gmail.com");
         SeedUser("Gleb", "gleb@mail.ru");
-
-        // ==========================================================
-        // КОНЕЦ БЛОКА СИДИРОВАНИЯ (SEED DATA)
-        // ==========================================================
     }
 
-    // ==========================================================
-    // НАЧАЛО БЛОКА СИДИРОВАНИЯ (Вспомогательный метод)
-    // Этот метод можно удалить вместе с вызовами выше.
-    // ==========================================================
     private void SeedUser(string name, string email)
     {
-        User newUser = new User();
-        newUser.UserName = name;
-        newUser.Email = email;
+        User newUser = new User
+        {
+            UserName = name,
+            Email = email
+        };
         Create(newUser);
     }
-    // ==========================================================
-    // КОНЕЦ БЛОКА СИДИРОВАНИЯ
-    // ==========================================================
 
     public List<User> GetAll()
     {
-        return _users;
+        lock (_lock)
+        {
+            return _users.ToList();
+        }
     }
 
     public User? GetById(int id)
     {
-        foreach (var u in _users)
+        User? user;
+        lock (_lock)
         {
-            if (u.Id == id)
-            {
-                return u;
-            }
+            user = _users.FirstOrDefault(u => u.Id == id);
         }
-        return null;
+
+        if (user is null)
+        {
+            _logger.LogWarning("Пользователь с Id={UserId} не найден", id);
+        }
+        else
+        {
+            _logger.LogInformation("Пользователь {UserId} получен", id);
+        }
+
+        return user;
     }
 
     public User Create(User user)
     {
-        user.Id = _nextId;
-        _nextId = _nextId + 1;
-        user.CreatedAt = DateTime.UtcNow;
-        user.LastActivityAt = DateTime.UtcNow; 
-        
-        _users.Add(user);
+        lock (_lock)
+        {
+            user.Id = _nextId++;
+            user.CreatedAt = DateTime.UtcNow;
+            user.LastActivityAt = DateTime.UtcNow;
+            _users.Add(user);
+        }
+
+        _logger.LogInformation("Создан пользователь {UserId} «{UserName}»", user.Id, user.UserName);
         return user;
     }
 
     public List<User> GetPaged(int page, int pageSize)
     {
-        int skipCount = (page - 1) * pageSize;
-        return _users.Skip(skipCount).Take(pageSize).ToList();
+        lock (_lock)
+        {
+            int skipCount = (page - 1) * pageSize;
+            return _users.Skip(skipCount).Take(pageSize).ToList();
+        }
     }
 
     public bool Delete(int id)
     {
-        for (int i = 0; i < _users.Count; i++)
+        lock (_lock)
         {
-            if (_users[i].Id == id)
+            var user = _users.FirstOrDefault(u => u.Id == id);
+            if (user == null)
             {
-                _users.RemoveAt(i);
-                return true;
+                return false;
             }
+            return _users.Remove(user);
         }
-        return false;
     }
-} 
+}

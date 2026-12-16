@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
+using SimpleChat.Logging;
 using SimpleChat.Models;
 using SimpleChat.Services;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.Mvc;
 
 namespace SimpleChat.Endpoints;
 
@@ -17,13 +19,15 @@ public static class UserEndpoints
             return Results.Ok(users);
         });
 
-        usersGroup.MapGet("/{id:int}", (int id, IUserService service) =>
+        usersGroup.MapGet("/{id:int}", (int id, IUserService service, ILogger<Program> logger) =>
         {
             var user = service.GetById(id);
             if (user == null)
             {
                 return Results.NotFound();
             }
+
+            ChatLog.UserViewed(logger, id);
             return Results.Ok(user);
         }).WithName("GetUserById");
 
@@ -38,15 +42,16 @@ public static class UserEndpoints
             return Results.Created($"/api/users/{createdUser.Id}", createdUser);
         });
 
-        usersGroup.MapGet("/page/{page=1}", (int page, IUserService service) =>
+        usersGroup.MapGet("/page/{page:int:min(1)=1}", (int page, IUserService service, IOptions<SimpleChatOptions> options) =>
         {
-            int pageSize = 5;
+            int pageSize = options.Value.PageSize;
             var items = service.GetPaged(page, pageSize);
             var totalCount = service.GetAll().Count;
 
             var response = new
             {
                 Page = page,
+                PageSize = pageSize,
                 TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize),
                 Items = items
             };
@@ -73,37 +78,25 @@ public static class UserEndpoints
                 bool matchesQuery = true;
                 bool matchesYear = true;
 
-                if (string.IsNullOrEmpty(query) == false)
+                if (!string.IsNullOrEmpty(query) && !u.UserName.Contains(query, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (u.UserName.Contains(query, StringComparison.OrdinalIgnoreCase) == false)
-                    {
-                        matchesQuery = false;
-                    }
+                    matchesQuery = false;
                 }
 
-                if (year.HasValue)
+                if (year.HasValue && u.CreatedAt.Year != year.Value)
                 {
-                    if (u.CreatedAt.Year != year.Value)
-                    {
-                        matchesYear = false;
-                    }
+                    matchesYear = false;
                 }
 
-                if (matchesQuery == true && matchesYear == true)
+                if (matchesQuery && matchesYear)
                 {
                     filteredUsers.Add(u);
                 }
             }
 
-            string version = "unknown";
-            if (clientVersion != null)
-            {
-                version = clientVersion;
-            }
-
             var response = new
             {
-                ClientVersion = version,
+                ClientVersion = clientVersion ?? "unknown",
                 Count = filteredUsers.Count,
                 Items = filteredUsers
             };
@@ -123,8 +116,7 @@ public static class UserEndpoints
             return Results.Ok(new { UserId = id, Url = url });
         });
 
-        // НОВОЕ: Ограничение маршрута по регулярному выражению (regex)
-        usersGroup.MapGet("/slug/{slug:regex([a-z0-9-]+)}", (string slug, IUserService service) =>
+        usersGroup.MapGet("/slug/{slug:regex(^[a-z0-9-]+$)}", (string slug, IUserService service) =>
         {
             var users = service.GetAll();
             foreach (var u in users)
@@ -138,18 +130,13 @@ public static class UserEndpoints
             return Results.NotFound();
         });
 
-        // НОВОЕ: Вложенная группа для административных операций
         var adminGroup = app.MapGroup("/api/admin");
         var adminUsers = adminGroup.MapGroup("/users");
 
         adminUsers.MapDelete("/{id:int}", (int id, IUserService service) =>
         {
             bool isDeleted = service.Delete(id);
-            if (isDeleted == true)
-            {
-                return Results.NoContent();
-            }
-            return Results.NotFound();
+            return isDeleted ? Results.NoContent() : Results.NotFound();
         });
     }
-} 
+}

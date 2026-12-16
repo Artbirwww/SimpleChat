@@ -51,11 +51,12 @@ _ReSharper*/
 *.VC.db
 *.VC.opendb
 
-# ---------- Логи ----------
+# ---------- Логи и временные данные приложения ----------
 *.log
 logs/
 log/
-operations.log
+Data/*
+!Data/.gitkeep
 
 # ---------- ОС ----------
 .DS_Store
@@ -68,7 +69,7 @@ Thumbs.db
 desktop.ini
 
 # ---------- Секреты / локальные конфиги ----------
-# appsettings.json — оставляем в репозитории (общие настройки),
+# appsettings.json, appsettings.Development.json и appsettings.Production.json оставляем в репозитории,
 # а локальные переопределения игнорируем:
 appsettings.*.local.json
 appsettings.Local.json
@@ -79,19 +80,20 @@ appsettings.Local.json
 secrets.json
 *.pfx
 *.snk
+# Раскомментируй строки ниже, если в этих файлах хранятся локальные пароли/ключи:
+# settings.ini
+# settings.xml
 
 # ---------- Проектные временные файлы ----------
+project_dump.txt
 project_structure.txt
 *.tmp
 *.bak
 *.swp
 
 # ---------- Postman (локальное рабочее пространство) ----------
-# Коллекции/переменные, которые генерирует Postman локально.
-# Если хочешь шарить коллекции — удали эти строки.
 postman/
 .postman/
-postman/.postman/
 
 # ---------- Тестовые данные / скрипты (при необходимости) ----------
 # test_data.http

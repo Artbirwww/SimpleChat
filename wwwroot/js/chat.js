@@ -1,0 +1,1 @@
+console.log("SimpleChat: chat.js загружен");

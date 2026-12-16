@@ -1,5 +1,3 @@
-using SimpleChat.Models;
-
 namespace SimpleChat.Services;
 
 public class UserStatsService : IUserStatsService
@@ -24,15 +22,12 @@ public class UserStatsService : IUserStatsService
         {
             return "Нет пользователей";
         }
-        
-        User lastUser = users[0];
-        foreach (var u in users)
-        {
-            if (u.CreatedAt > lastUser.CreatedAt)
-            {
-                lastUser = u;
-            }
-        }
+
+        var lastUser = users
+            .OrderByDescending(u => u.CreatedAt)
+            .ThenByDescending(u => u.Id)
+            .First();
+
         return lastUser.UserName;
     }
-} 
+}
